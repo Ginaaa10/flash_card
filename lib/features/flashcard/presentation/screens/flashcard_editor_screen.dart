@@ -12,6 +12,7 @@ import 'package:flash_card_app/shared/models/flashcard_model.dart';
 import 'package:flash_card_app/shared/models/stroke_model.dart';
 import 'package:flash_card_app/shared/models/point_model.dart';
 import 'package:flash_card_app/shared/services/image_upload_service.dart';
+import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 import 'package:uuid/uuid.dart';
 import 'dart:typed_data';
 
@@ -77,6 +78,9 @@ class _FlashcardEditorScreenState extends ConsumerState<FlashcardEditorScreen> {
   @override
   void initState() {
     super.initState();
+    // The user may start typing Chinese at any moment here, so make sure the
+    // bundled CJK font is ready before the first keystroke is painted.
+    CjkFontService.warmUp();
     _faces = [
       _newFace('front', 'Front'),
       _newFace('back', 'Back'),
@@ -581,7 +585,10 @@ class _FlashcardEditorScreenState extends ConsumerState<FlashcardEditorScreen> {
                 controller: _titleController,
                 autofocus: true,
                 style: const TextStyle(
-                    fontSize: 18, fontWeight: FontWeight.w600, color: Color(0xFF1E293B)),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w600,
+                    color: Color(0xFF1E293B),
+                    fontFamilyFallback: [CjkFontService.family]),
                 decoration: const InputDecoration(
                   border: InputBorder.none,
                   hintText: 'Enter title',
@@ -1184,7 +1191,11 @@ class _FlashcardEditorScreenState extends ConsumerState<FlashcardEditorScreen> {
                     maxLines: null,
                     expands: true,
                     textAlignVertical: TextAlignVertical.top,
-                    style: const TextStyle(fontSize: 16, height: 1.5),
+                    style: const TextStyle(
+                      fontSize: 16,
+                      height: 1.5,
+                      fontFamilyFallback: [CjkFontService.family],
+                    ),
                     decoration: InputDecoration(
                       hintText: 'Type your content here...',
                       hintStyle: TextStyle(color: Colors.grey.shade400),

@@ -12,6 +12,7 @@ import 'package:flash_card_app/features/whiteboard/presentation/widgets/text_nod
 import 'package:flash_card_app/features/whiteboard/presentation/widgets/sticky_node.dart';
 import 'package:flash_card_app/features/whiteboard/presentation/dialogs/question_generation_dialog.dart';
 import 'package:flash_card_app/features/recognition/domain/services/tesseract_ocr_service.dart';
+import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 
 enum WhiteboardMode { draw, node }
 
@@ -39,6 +40,13 @@ class _WhiteboardScreenState extends ConsumerState<WhiteboardScreen> {
 
   WhiteboardData _whiteboardData = WhiteboardData();
   String? _selectedNodeId;
+
+  @override
+  void initState() {
+    super.initState();
+    // Text nodes may contain CJK; make the bundled fallback font available.
+    CjkFontService.warmUp();
+  }
 
   @override
   void dispose() {

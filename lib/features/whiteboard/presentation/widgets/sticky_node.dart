@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flash_card_app/shared/models/whiteboard_data.dart';
+import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 
 class StickyNode extends StatefulWidget {
   final WhiteboardNode node;
@@ -100,7 +101,10 @@ class _StickyNodeState extends State<StickyNode> {
         controller: _controller,
         focusNode: _focusNode,
         maxLines: null,
-        style: const TextStyle(fontSize: 14),
+        style: const TextStyle(
+          fontSize: 14,
+          fontFamilyFallback: [CjkFontService.family],
+        ),
         decoration: const InputDecoration(
           border: InputBorder.none,
           contentPadding: EdgeInsets.all(12),

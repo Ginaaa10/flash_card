@@ -8,6 +8,7 @@ import 'package:flash_card_app/shared/models/flashcard_model.dart';
 import 'package:flash_card_app/shared/models/stroke_model.dart';
 import 'package:flash_card_app/shared/models/point_model.dart';
 import 'package:flash_card_app/shared/services/ai_service.dart';
+import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 
 /// Shows a user-defined side name, or [fallback] while the side still uses
 /// its [defaultName] (or has no name at all).
@@ -437,6 +438,19 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   Widget _buildQuizView(ThemeData theme) {
     final appBg = ref.watch(appSettingsProvider).appBackgroundImage;
+    // Make sure the bundled CJK font is ready before the card is painted.
+    CjkFontService.warmUpIfNeeded(
+      [
+        _currentCard.title,
+        _currentCard.frontText,
+        _currentCard.backText,
+        for (final face in _currentCard.extraFaces) ...[
+          face.name,
+          face.text,
+          face.recognizedText,
+        ],
+      ].join('\n'),
+    );
 
     return Container(
       decoration: appBg != null
@@ -510,6 +524,75 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
     );
   }
 
+  /// Renders one side of a quiz card. A side may have handwriting, typed text,
+  /// or both; when both exist the text is shown above the drawing instead of
+  /// being hidden.
+  Widget _buildSideBody({
+    required List<StrokeModel> strokes,
+    required String? text,
+    String? recognizedText,
+  }) {
+    final typed = (text == null || text.trim().isEmpty) ? null : text;
+    if (strokes.isEmpty) {
+      return Center(
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            color: Colors.white.withOpacity(0.85),
+            borderRadius: BorderRadius.circular(12),
+          ),
+          child: Text(
+            typed ?? recognizedText ?? 'Empty',
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF1E293B),
+            ),
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+
+    final drawing = Padding(
+      padding: const EdgeInsets.all(12),
+      child: CustomPaint(
+        painter: QuizCardPainter(strokes: strokes),
+        size: Size.infinite,
+      ),
+    );
+
+    if (typed == null) return drawing;
+
+    return Column(
+      children: [
+        ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 110),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.9),
+                borderRadius: BorderRadius.circular(10),
+              ),
+              child: Text(
+                typed,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                  color: Color(0xFF1E293B),
+                ),
+                textAlign: TextAlign.center,
+              ),
+            ),
+          ),
+        ),
+        Expanded(child: drawing),
+      ],
+    );
+  }
+
   Widget _buildQuestionCard(ThemeData theme) {
     return Container(
       key: const ValueKey('question'),
@@ -561,33 +644,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             ),
           ),
           Expanded(
-            child: _currentCard.frontStrokes.isEmpty
-                ? Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.85),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        _currentCard.frontText ?? _currentCard.frontRecognizedText ?? 'Empty',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: CustomPaint(
-                      painter: QuizCardPainter(
-                          strokes: _currentCard.frontStrokes),
-                      size: Size.infinite,
-                    ),
-                  ),
+            child: _buildSideBody(
+              strokes: _currentCard.frontStrokes,
+              text: _currentCard.frontText,
+              recognizedText: _currentCard.frontRecognizedText,
+            ),
           ),
           Container(
             padding: const EdgeInsets.all(12),
@@ -661,32 +722,11 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
             ),
           ),
           Expanded(
-            child: strokes.isEmpty
-                ? Center(
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withOpacity(0.85),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      child: Text(
-                        text ?? recognizedText ?? 'Empty',
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.w600,
-                          color: Color(0xFF1E293B),
-                        ),
-                        textAlign: TextAlign.center,
-                      ),
-                    ),
-                  )
-                : Padding(
-                    padding: const EdgeInsets.all(12),
-                    child: CustomPaint(
-                      painter: QuizCardPainter(strokes: strokes),
-                      size: Size.infinite,
-                    ),
-                  ),
+            child: _buildSideBody(
+              strokes: strokes,
+              text: text,
+              recognizedText: recognizedText,
+            ),
           ),
           if (recognizedText != null && recognizedText.isNotEmpty)
             Container(

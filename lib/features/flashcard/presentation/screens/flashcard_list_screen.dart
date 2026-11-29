@@ -11,6 +11,7 @@ import 'package:flash_card_app/features/settings/domain/providers/app_settings_p
 import 'package:flash_card_app/shared/models/flashcard_face_model.dart';
 import 'package:flash_card_app/shared/models/flashcard_model.dart';
 import 'package:flash_card_app/shared/services/data_export_service.dart';
+import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 import 'package:flash_card_app/shared/services/image_upload_service.dart';
 import 'package:flash_card_app/features/flashcard/presentation/screens/ai_connect_dialog.dart';
 import 'package:flash_card_app/features/auth/domain/providers/auth_provider.dart';
@@ -594,6 +595,23 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
   }
 
   Widget _buildFlashcardItem(FlashcardModel flashcard, ThemeData theme, int index) {
+    // Chinese/Japanese/Korean cards need the bundled font before they are
+    // painted; without it the glyphs stay blank when Google's font CDN is
+    // unreachable.
+    if (!CjkFontService.isLoaded) {
+      final hasCjk = CjkFontService.containsCjk(flashcard.title) ||
+          CjkFontService.containsCjk(flashcard.frontText) ||
+          CjkFontService.containsCjk(flashcard.backText) ||
+          CjkFontService.containsCjk(flashcard.frontRecognizedText) ||
+          CjkFontService.containsCjk(flashcard.backRecognizedText) ||
+          flashcard.extraFaces.any(
+            (face) =>
+                CjkFontService.containsCjk(face.name) ||
+                CjkFontService.containsCjk(face.text) ||
+                CjkFontService.containsCjk(face.recognizedText),
+          );
+      if (hasCjk) CjkFontService.warmUp();
+    }
     final cardColor = AppTheme.getCardColor(index);
     final bgImage = flashcard.frontBackgroundImage;
     final borderColorInt = flashcard.borderColor;
@@ -1696,6 +1714,13 @@ class _ManualFlashcardDialogState extends State<_ManualFlashcardDialog> {
   final _backController = TextEditingController();
   final List<TextEditingController> _extraControllers = [];
   String? _error;
+
+  @override
+  void initState() {
+    super.initState();
+    // The user can type any language here; make sure CJK glyphs can paint.
+    CjkFontService.warmUp();
+  }
 
   @override
   void dispose() {

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
 import 'core/utils/app_router.dart';
+import 'shared/services/cjk_font_service.dart';
 import 'shared/services/firestore_service.dart';
 
 void main() async {
@@ -56,13 +57,18 @@ class FlashCardApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(appRouterProvider);
-    return MaterialApp.router(
-      title: 'Flash Card App',
-      theme: AppTheme.lightTheme,
-      darkTheme: AppTheme.darkTheme,
-      themeMode: ThemeMode.system,
-      routerConfig: router,
-      debugShowCheckedModeBanner: false,
+    // Rebuild when the bundled CJK font finishes loading so text that was
+    // already on screen switches from blank/tofu to the real glyphs.
+    return ValueListenableBuilder<int>(
+      valueListenable: CjkFontService.revision,
+      builder: (context, _, __) => MaterialApp.router(
+        title: 'Flash Card App',
+        theme: AppTheme.lightTheme,
+        darkTheme: AppTheme.darkTheme,
+        themeMode: ThemeMode.system,
+        routerConfig: router,
+        debugShowCheckedModeBanner: false,
+      ),
     );
   }
 }

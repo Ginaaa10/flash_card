@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 
 class AppTheme {
   static const Color pinkLight = Color(0xFFFF6B9D);
@@ -34,6 +35,9 @@ class AppTheme {
   static ThemeData get lightTheme => ThemeData(
         useMaterial3: true,
         brightness: Brightness.light,
+        // Bundled CJK font so Chinese/Japanese/Korean text renders even when
+        // the browser cannot download Google's Noto fallback fonts.
+        fontFamilyFallback: const [CjkFontService.family],
         colorScheme: const ColorScheme.light(
           primary: pinkLight,
           secondary: purpleLight,
@@ -146,6 +150,7 @@ class AppTheme {
   static ThemeData get darkTheme => ThemeData(
         useMaterial3: true,
         brightness: Brightness.dark,
+        fontFamilyFallback: const [CjkFontService.family],
         colorScheme: const ColorScheme.dark(
           primary: pinkDark,
           secondary: purpleDark,
