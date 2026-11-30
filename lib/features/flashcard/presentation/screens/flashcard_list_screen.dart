@@ -9,11 +9,14 @@ import 'package:flash_card_app/features/flashcard/domain/providers/flashcard_pro
 import 'package:flash_card_app/features/flashcard/domain/providers/groups_provider.dart';
 import 'package:flash_card_app/features/settings/domain/providers/app_settings_provider.dart';
 import 'package:flash_card_app/shared/models/flashcard_face_model.dart';
+import 'package:flash_card_app/shared/models/compare_term_model.dart';
 import 'package:flash_card_app/shared/models/flashcard_model.dart';
 import 'package:flash_card_app/shared/services/data_export_service.dart';
 import 'package:flash_card_app/shared/services/cjk_font_service.dart';
 import 'package:flash_card_app/shared/services/image_upload_service.dart';
 import 'package:flash_card_app/features/flashcard/presentation/screens/ai_connect_dialog.dart';
+import 'package:flash_card_app/features/flashcard/presentation/screens/compare_editor_screen.dart';
+import 'package:flash_card_app/features/flashcard/presentation/widgets/compare_preview.dart';
 import 'package:flash_card_app/features/auth/domain/providers/auth_provider.dart';
 import 'package:uuid/uuid.dart';
 
@@ -553,23 +556,60 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
     return _buildFlashcardList(flashcards, theme);
   }
 
+  /// Applies the bottom filter bar selection. Values coming from the sort
+  /// dialog ('created_desc', ...) are not filters, so they leave the list as is.
+  List<FlashcardModel> _applySelectedFilter(List<FlashcardModel> cards) {
+    switch (_selectedFilter) {
+      case 'with_text':
+        return cards.where(_cardHasText).toList();
+      case 'no_text':
+        return cards.where((card) => !_cardHasText(card)).toList();
+      case 'compare':
+        return cards.where((card) => card.isCompare).toList();
+      default:
+        return cards;
+    }
+  }
+
+  static bool _cardHasText(FlashcardModel card) {
+    if (card.isCompare) return true;
+    bool hasText(String? value) => value != null && value.trim().isNotEmpty;
+    return hasText(card.frontText) ||
+        hasText(card.backText) ||
+        hasText(card.frontRecognizedText) ||
+        hasText(card.backRecognizedText) ||
+        card.extraFaces.any(
+          (face) => hasText(face.text) || hasText(face.recognizedText),
+        );
+  }
+
   Widget _buildFlashcardList(List<FlashcardModel> flashcards, ThemeData theme) {
-    if (flashcards.isEmpty) {
+    final allCount = flashcards.length;
+    final visible = _applySelectedFilter(flashcards);
+
+    if (visible.isEmpty) {
+      final isFiltered = allCount > 0;
       return Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(Icons.note_add, size: 64, color: Colors.grey.shade400),
+            Icon(
+              isFiltered ? Icons.filter_alt_off : Icons.note_add,
+              size: 64,
+              color: Colors.grey.shade400,
+            ),
             const SizedBox(height: 16),
             Text(
-              'No flashcards yet',
+              isFiltered ? 'Không có thẻ nào khớp bộ lọc' : 'No flashcards yet',
               style: theme.textTheme.headlineSmall?.copyWith(
                 color: Colors.grey,
               ),
             ),
             const SizedBox(height: 8),
             Text(
-              'Tap + to create your first flashcard',
+              isFiltered
+                  ? 'Chọn "All" để xem tất cả thẻ'
+                  : 'Tap + to create your first flashcard',
               style: theme.textTheme.bodyMedium?.copyWith(
                 color: Colors.grey,
               ),
@@ -585,9 +625,9 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
       },
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
-        itemCount: flashcards.length,
+        itemCount: visible.length,
         itemBuilder: (context, index) {
-          final flashcard = flashcards[index];
+          final flashcard = visible[index];
           return _buildFlashcardItem(flashcard, theme, index);
         },
       ),
@@ -604,6 +644,15 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
           CjkFontService.containsCjk(flashcard.backText) ||
           CjkFontService.containsCjk(flashcard.frontRecognizedText) ||
           CjkFontService.containsCjk(flashcard.backRecognizedText) ||
+          CjkFontService.containsCjk(flashcard.compareRule) ||
+          CjkFontService.containsCjk(flashcard.compareMistake) ||
+          flashcard.compareRows.any(CjkFontService.containsCjk) ||
+          flashcard.compareTerms.any(
+            (term) =>
+                CjkFontService.containsCjk(term.word) ||
+                CjkFontService.containsCjk(term.reading) ||
+                term.cells.any(CjkFontService.containsCjk),
+          ) ||
           flashcard.extraFaces.any(
             (face) =>
                 CjkFontService.containsCjk(face.name) ||
@@ -620,7 +669,11 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
     final borderStyle = flashcard.borderStyle;
 
     return GestureDetector(
-      onTap: () => context.push('/editor/${flashcard.id}'),
+      onTap: () => context.push(
+        flashcard.isCompare
+            ? '/compare-editor/${flashcard.id}'
+            : '/editor/${flashcard.id}',
+      ),
       child: Container(
         margin: const EdgeInsets.only(bottom: 16),
         height: 180,
@@ -662,7 +715,11 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.style, size: 18, color: theme.colorScheme.primary),
+                    Icon(
+                      flashcard.isCompare ? Icons.compare_arrows : Icons.style,
+                      size: 18,
+                      color: theme.colorScheme.primary,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -693,6 +750,24 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
                             fontSize: 10,
                             color: theme.colorScheme.secondary,
                             fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    if (flashcard.isCompare)
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                            horizontal: 6, vertical: 2),
+                        margin: const EdgeInsets.only(right: 4),
+                        decoration: BoxDecoration(
+                          color: AppTheme.purpleLight.withOpacity(0.15),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: const Text(
+                          'so sánh',
+                          style: TextStyle(
+                            fontSize: 10,
+                            color: AppTheme.purpleLight,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                       ),
@@ -747,13 +822,15 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
                 ),
               ),
               Expanded(
-                child: _buildMiniWhiteboard(
-                  flashcard.frontStrokes,
-                  theme,
-                  bgImage,
-                  flashcard.backBackgroundImage,
-                  text: flashcard.frontText,
-                ),
+                child: flashcard.isCompare
+                    ? ComparePreview(flashcard: flashcard)
+                    : _buildMiniWhiteboard(
+                        flashcard.frontStrokes,
+                        theme,
+                        bgImage,
+                        flashcard.backBackgroundImage,
+                        text: flashcard.frontText,
+                      ),
               ),
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
@@ -1242,6 +1319,22 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
       return;
     }
 
+    if (mode == 'compare') {
+      final flashcard = await ref.read(flashcardProvider.notifier).createFlashcard(
+            title: 'Thẻ so sánh',
+            layout: 'compare',
+            compareRows: kDefaultCompareRows,
+            compareTerms: [
+              CompareTerm(id: const Uuid().v4(), colorIndex: 0),
+              CompareTerm(id: const Uuid().v4(), colorIndex: 1),
+            ],
+          );
+      if (mounted) {
+        context.push('/compare-editor/${flashcard.id}');
+      }
+      return;
+    }
+
     final data = await showDialog<_ManualFlashcardData>(
       context: context,
       builder: (context) => const _ManualFlashcardDialog(),
@@ -1287,36 +1380,48 @@ class _FlashcardListScreenState extends ConsumerState<FlashcardListScreen>
           ),
         ],
       ),
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          _buildFilterChip(
-            label: 'All',
-            icon: Icons.all_inclusive,
-            isSelected: _selectedFilter == 'all',
-            gradient: const LinearGradient(colors: [Color(0xFF667EEA), Color(0xFF764BA2)]),
-            glowColor: const Color(0xFF764BA2),
-            onTap: () => setState(() => _selectedFilter = 'all'),
-          ),
-          const SizedBox(width: 10),
-          _buildFilterChip(
-            label: 'With Text',
-            icon: Icons.text_snippet,
-            isSelected: _selectedFilter == 'with_text',
-            gradient: const LinearGradient(colors: [Color(0xFFF093FB), Color(0xFFF5576C)]),
-            glowColor: const Color(0xFFF5576C),
-            onTap: () => setState(() => _selectedFilter = 'with_text'),
-          ),
-          const SizedBox(width: 10),
-          _buildFilterChip(
-            label: 'No Text',
-            icon: Icons.draw,
-            isSelected: _selectedFilter == 'no_text',
-            gradient: const LinearGradient(colors: [Color(0xFF43E97B), Color(0xFF38F9D7)]),
-            glowColor: const Color(0xFF38F9D7),
-            onTap: () => setState(() => _selectedFilter = 'no_text'),
-          ),
-        ],
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+        child: Row(
+          children: [
+            _buildFilterChip(
+              label: 'All',
+              icon: Icons.all_inclusive,
+              isSelected: _selectedFilter == 'all',
+              gradient: const LinearGradient(colors: [Color(0xFF667EEA), Color(0xFF764BA2)]),
+              glowColor: const Color(0xFF764BA2),
+              onTap: () => setState(() => _selectedFilter = 'all'),
+            ),
+            const SizedBox(width: 10),
+            _buildFilterChip(
+              label: 'With Text',
+              icon: Icons.text_snippet,
+              isSelected: _selectedFilter == 'with_text',
+              gradient: const LinearGradient(colors: [Color(0xFFF093FB), Color(0xFFF5576C)]),
+              glowColor: const Color(0xFFF5576C),
+              onTap: () => setState(() => _selectedFilter = 'with_text'),
+            ),
+            const SizedBox(width: 10),
+            _buildFilterChip(
+              label: 'No Text',
+              icon: Icons.draw,
+              isSelected: _selectedFilter == 'no_text',
+              gradient: const LinearGradient(colors: [Color(0xFF43E97B), Color(0xFF38F9D7)]),
+              glowColor: const Color(0xFF38F9D7),
+              onTap: () => setState(() => _selectedFilter = 'no_text'),
+            ),
+            const SizedBox(width: 10),
+            _buildFilterChip(
+              label: 'So sánh',
+              icon: Icons.compare_arrows,
+              isSelected: _selectedFilter == 'compare',
+              gradient: const LinearGradient(colors: [Color(0xFF9B5DE5), Color(0xFF00BBF9)]),
+              glowColor: const Color(0xFF9B5DE5),
+              onTap: () => setState(() => _selectedFilter = 'compare'),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1673,6 +1778,15 @@ class _NewFlashcardCreationDialog extends StatelessWidget {
             title: const Text('Manual Text'),
             subtitle: const Text('Type the front and back content'),
             onTap: () => Navigator.of(context).pop('manual'),
+          ),
+          ListTile(
+            leading: const CircleAvatar(
+              backgroundColor: Color(0xFF9B5DE5),
+              child: Icon(Icons.compare_arrows, color: Colors.white),
+            ),
+            title: const Text('Thẻ so sánh'),
+            subtitle: const Text('So sánh và phân biệt nhiều từ với nhau'),
+            onTap: () => Navigator.of(context).pop('compare'),
           ),
         ],
       ),

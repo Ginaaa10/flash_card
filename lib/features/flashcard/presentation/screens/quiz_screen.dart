@@ -56,10 +56,15 @@ class _QuizScreenState extends ConsumerState<QuizScreen> {
 
   void _loadCards() {
     final allCards = ref.read(flashcardProvider);
+    // Comparison cards have their content in compareTerms, not on the sides, so
+    // they are not part of the flip/MCQ/draw quizzes (they get their own mode
+    // later).
     if (widget.groupId != null && widget.groupId!.isNotEmpty) {
-      _cards = allCards.where((c) => c.groupName == widget.groupId).toList();
+      _cards = allCards
+          .where((c) => c.groupName == widget.groupId && !c.isCompare)
+          .toList();
     } else {
-      _cards = List.from(allCards);
+      _cards = allCards.where((c) => !c.isCompare).toList();
     }
     _cards.shuffle(Random());
   }

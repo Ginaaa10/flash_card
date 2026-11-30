@@ -43,6 +43,17 @@ _$FlashcardModelImpl _$$FlashcardModelImplFromJson(Map<String, dynamic> json) =>
       borderColor: (json['borderColor'] as num?)?.toInt() ?? 0xFF6366F1,
       borderWidth: (json['borderWidth'] as num?)?.toDouble() ?? 2.0,
       borderRadius: (json['borderRadius'] as num?)?.toDouble() ?? 16.0,
+      layout: json['layout'] as String? ?? 'standard',
+      compareTerms: (json['compareTerms'] as List<dynamic>?)
+              ?.map((e) => CompareTerm.fromJson(e as Map<String, dynamic>))
+              .toList() ??
+          const [],
+      compareRows: (json['compareRows'] as List<dynamic>?)
+              ?.map((e) => e as String)
+              .toList() ??
+          const [],
+      compareRule: json['compareRule'] as String?,
+      compareMistake: json['compareMistake'] as String?,
     );
 
 Map<String, dynamic> _$$FlashcardModelImplToJson(
@@ -72,4 +83,9 @@ Map<String, dynamic> _$$FlashcardModelImplToJson(
       'borderColor': instance.borderColor,
       'borderWidth': instance.borderWidth,
       'borderRadius': instance.borderRadius,
+      'layout': instance.layout,
+      'compareTerms': instance.compareTerms.map((e) => e.toJson()).toList(),
+      'compareRows': instance.compareRows,
+      'compareRule': instance.compareRule,
+      'compareMistake': instance.compareMistake,
     };

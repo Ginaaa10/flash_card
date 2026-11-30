@@ -45,6 +45,22 @@ mixin _$FlashcardModel {
   double get borderWidth => throw _privateConstructorUsedError;
   double get borderRadius => throw _privateConstructorUsedError;
 
+  /// 'standard' for a normal flashcard, 'compare' for a comparison card that
+  /// shows several words side by side. Old cards default to 'standard'.
+  String get layout => throw _privateConstructorUsedError;
+
+  /// Words being compared, one column each. Free-form: add as many as needed.
+  List<CompareTerm> get compareTerms => throw _privateConstructorUsedError;
+
+  /// Row headers of the comparison table, e.g. ['Loại từ', 'Đi với', 'Ví dụ'].
+  List<String> get compareRows => throw _privateConstructorUsedError;
+
+  /// One-line rule that summarises the difference between the terms.
+  String? get compareRule => throw _privateConstructorUsedError;
+
+  /// Common mistake to avoid, e.g. '跑的快 ❌'.
+  String? get compareMistake => throw _privateConstructorUsedError;
+
   Map<String, dynamic> toJson() => throw _privateConstructorUsedError;
   @JsonKey(ignore: true)
   $FlashcardModelCopyWith<FlashcardModel> get copyWith =>
@@ -81,7 +97,12 @@ abstract class $FlashcardModelCopyWith<$Res> {
       String borderStyle,
       int borderColor,
       double borderWidth,
-      double borderRadius});
+      double borderRadius,
+      String layout,
+      List<CompareTerm> compareTerms,
+      List<String> compareRows,
+      String? compareRule,
+      String? compareMistake});
 }
 
 /// @nodoc
@@ -121,6 +142,11 @@ class _$FlashcardModelCopyWithImpl<$Res, $Val extends FlashcardModel>
     Object? borderColor = null,
     Object? borderWidth = null,
     Object? borderRadius = null,
+    Object? layout = null,
+    Object? compareTerms = null,
+    Object? compareRows = null,
+    Object? compareRule = freezed,
+    Object? compareMistake = freezed,
   }) {
     return _then(_value.copyWith(
       id: null == id
@@ -219,6 +245,26 @@ class _$FlashcardModelCopyWithImpl<$Res, $Val extends FlashcardModel>
           ? _value.borderRadius
           : borderRadius // ignore: cast_nullable_to_non_nullable
               as double,
+      layout: null == layout
+          ? _value.layout
+          : layout // ignore: cast_nullable_to_non_nullable
+              as String,
+      compareTerms: null == compareTerms
+          ? _value.compareTerms
+          : compareTerms // ignore: cast_nullable_to_non_nullable
+              as List<CompareTerm>,
+      compareRows: null == compareRows
+          ? _value.compareRows
+          : compareRows // ignore: cast_nullable_to_non_nullable
+              as List<String>,
+      compareRule: freezed == compareRule
+          ? _value.compareRule
+          : compareRule // ignore: cast_nullable_to_non_nullable
+              as String?,
+      compareMistake: freezed == compareMistake
+          ? _value.compareMistake
+          : compareMistake // ignore: cast_nullable_to_non_nullable
+              as String?,
     ) as $Val);
   }
 }
@@ -255,7 +301,12 @@ abstract class _$$FlashcardModelImplCopyWith<$Res>
       String borderStyle,
       int borderColor,
       double borderWidth,
-      double borderRadius});
+      double borderRadius,
+      String layout,
+      List<CompareTerm> compareTerms,
+      List<String> compareRows,
+      String? compareRule,
+      String? compareMistake});
 }
 
 /// @nodoc
@@ -293,6 +344,11 @@ class __$$FlashcardModelImplCopyWithImpl<$Res>
     Object? borderColor = null,
     Object? borderWidth = null,
     Object? borderRadius = null,
+    Object? layout = null,
+    Object? compareTerms = null,
+    Object? compareRows = null,
+    Object? compareRule = freezed,
+    Object? compareMistake = freezed,
   }) {
     return _then(_$FlashcardModelImpl(
       id: null == id
@@ -391,6 +447,26 @@ class __$$FlashcardModelImplCopyWithImpl<$Res>
           ? _value.borderRadius
           : borderRadius // ignore: cast_nullable_to_non_nullable
               as double,
+      layout: null == layout
+          ? _value.layout
+          : layout // ignore: cast_nullable_to_non_nullable
+              as String,
+      compareTerms: null == compareTerms
+          ? _value._compareTerms
+          : compareTerms // ignore: cast_nullable_to_non_nullable
+              as List<CompareTerm>,
+      compareRows: null == compareRows
+          ? _value._compareRows
+          : compareRows // ignore: cast_nullable_to_non_nullable
+              as List<String>,
+      compareRule: freezed == compareRule
+          ? _value.compareRule
+          : compareRule // ignore: cast_nullable_to_non_nullable
+              as String?,
+      compareMistake: freezed == compareMistake
+          ? _value.compareMistake
+          : compareMistake // ignore: cast_nullable_to_non_nullable
+              as String?,
     ));
   }
 }
@@ -422,11 +498,18 @@ class _$FlashcardModelImpl extends _FlashcardModel {
       this.borderStyle = 'solid',
       this.borderColor = 0xFF6366F1,
       this.borderWidth = 2.0,
-      this.borderRadius = 16.0})
+      this.borderRadius = 16.0,
+      this.layout = 'standard',
+      final List<CompareTerm> compareTerms = const [],
+      final List<String> compareRows = const [],
+      this.compareRule,
+      this.compareMistake})
       : _frontStrokes = frontStrokes,
         _backStrokes = backStrokes,
         _tags = tags,
         _extraFaces = extraFaces,
+        _compareTerms = compareTerms,
+        _compareRows = compareRows,
         super._();
 
   factory _$FlashcardModelImpl.fromJson(Map<String, dynamic> json) =>
@@ -515,9 +598,47 @@ class _$FlashcardModelImpl extends _FlashcardModel {
   @JsonKey()
   final double borderRadius;
 
+  /// 'standard' for a normal flashcard, 'compare' for a comparison card that
+  /// shows several words side by side. Old cards default to 'standard'.
+  @override
+  @JsonKey()
+  final String layout;
+
+  /// Words being compared, one column each. Free-form: add as many as needed.
+  final List<CompareTerm> _compareTerms;
+
+  /// Words being compared, one column each. Free-form: add as many as needed.
+  @override
+  @JsonKey()
+  List<CompareTerm> get compareTerms {
+    if (_compareTerms is EqualUnmodifiableListView) return _compareTerms;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_compareTerms);
+  }
+
+  /// Row headers of the comparison table, e.g. ['Loại từ', 'Đi với', 'Ví dụ'].
+  final List<String> _compareRows;
+
+  /// Row headers of the comparison table, e.g. ['Loại từ', 'Đi với', 'Ví dụ'].
+  @override
+  @JsonKey()
+  List<String> get compareRows {
+    if (_compareRows is EqualUnmodifiableListView) return _compareRows;
+    // ignore: implicit_dynamic_type
+    return EqualUnmodifiableListView(_compareRows);
+  }
+
+  /// One-line rule that summarises the difference between the terms.
+  @override
+  final String? compareRule;
+
+  /// Common mistake to avoid, e.g. '跑的快 ❌'.
+  @override
+  final String? compareMistake;
+
   @override
   String toString() {
-    return 'FlashcardModel(id: $id, title: $title, frontStrokes: $frontStrokes, backStrokes: $backStrokes, frontName: $frontName, backName: $backName, frontText: $frontText, backText: $backText, frontRecognizedText: $frontRecognizedText, backRecognizedText: $backRecognizedText, createdAt: $createdAt, updatedAt: $updatedAt, tags: $tags, reviewCount: $reviewCount, lastReviewedAt: $lastReviewedAt, isFavorite: $isFavorite, groupName: $groupName, frontBackgroundImage: $frontBackgroundImage, backBackgroundImage: $backBackgroundImage, extraFaces: $extraFaces, borderStyle: $borderStyle, borderColor: $borderColor, borderWidth: $borderWidth, borderRadius: $borderRadius)';
+    return 'FlashcardModel(id: $id, title: $title, frontStrokes: $frontStrokes, backStrokes: $backStrokes, frontName: $frontName, backName: $backName, frontText: $frontText, backText: $backText, frontRecognizedText: $frontRecognizedText, backRecognizedText: $backRecognizedText, createdAt: $createdAt, updatedAt: $updatedAt, tags: $tags, reviewCount: $reviewCount, lastReviewedAt: $lastReviewedAt, isFavorite: $isFavorite, groupName: $groupName, frontBackgroundImage: $frontBackgroundImage, backBackgroundImage: $backBackgroundImage, extraFaces: $extraFaces, borderStyle: $borderStyle, borderColor: $borderColor, borderWidth: $borderWidth, borderRadius: $borderRadius, layout: $layout, compareTerms: $compareTerms, compareRows: $compareRows, compareRule: $compareRule, compareMistake: $compareMistake)';
   }
 
   @override
@@ -569,7 +690,16 @@ class _$FlashcardModelImpl extends _FlashcardModel {
             (identical(other.borderWidth, borderWidth) ||
                 other.borderWidth == borderWidth) &&
             (identical(other.borderRadius, borderRadius) ||
-                other.borderRadius == borderRadius));
+                other.borderRadius == borderRadius) &&
+            (identical(other.layout, layout) || other.layout == layout) &&
+            const DeepCollectionEquality()
+                .equals(other._compareTerms, _compareTerms) &&
+            const DeepCollectionEquality()
+                .equals(other._compareRows, _compareRows) &&
+            (identical(other.compareRule, compareRule) ||
+                other.compareRule == compareRule) &&
+            (identical(other.compareMistake, compareMistake) ||
+                other.compareMistake == compareMistake));
   }
 
   @JsonKey(ignore: true)
@@ -599,7 +729,12 @@ class _$FlashcardModelImpl extends _FlashcardModel {
         borderStyle,
         borderColor,
         borderWidth,
-        borderRadius
+        borderRadius,
+        layout,
+        const DeepCollectionEquality().hash(_compareTerms),
+        const DeepCollectionEquality().hash(_compareRows),
+        compareRule,
+        compareMistake
       ]);
 
   @JsonKey(ignore: true)
@@ -642,7 +777,12 @@ abstract class _FlashcardModel extends FlashcardModel {
       final String borderStyle,
       final int borderColor,
       final double borderWidth,
-      final double borderRadius}) = _$FlashcardModelImpl;
+      final double borderRadius,
+      final String layout,
+      final List<CompareTerm> compareTerms,
+      final List<String> compareRows,
+      final String? compareRule,
+      final String? compareMistake}) = _$FlashcardModelImpl;
   const _FlashcardModel._() : super._();
 
   factory _FlashcardModel.fromJson(Map<String, dynamic> json) =
@@ -696,6 +836,27 @@ abstract class _FlashcardModel extends FlashcardModel {
   double get borderWidth;
   @override
   double get borderRadius;
+  @override
+
+  /// 'standard' for a normal flashcard, 'compare' for a comparison card that
+  /// shows several words side by side. Old cards default to 'standard'.
+  String get layout;
+  @override
+
+  /// Words being compared, one column each. Free-form: add as many as needed.
+  List<CompareTerm> get compareTerms;
+  @override
+
+  /// Row headers of the comparison table, e.g. ['Loại từ', 'Đi với', 'Ví dụ'].
+  List<String> get compareRows;
+  @override
+
+  /// One-line rule that summarises the difference between the terms.
+  String? get compareRule;
+  @override
+
+  /// Common mistake to avoid, e.g. '跑的快 ❌'.
+  String? get compareMistake;
   @override
   @JsonKey(ignore: true)
   _$$FlashcardModelImplCopyWith<_$FlashcardModelImpl> get copyWith =>

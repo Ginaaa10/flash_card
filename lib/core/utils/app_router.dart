@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flash_card_app/features/flashcard/presentation/screens/flashcard_list_screen.dart';
 import 'package:flash_card_app/features/flashcard/presentation/screens/flashcard_editor_screen.dart';
+import 'package:flash_card_app/features/flashcard/presentation/screens/compare_editor_screen.dart';
 import 'package:flash_card_app/features/flashcard/presentation/screens/quiz_screen.dart';
 import 'package:flash_card_app/features/whiteboard/presentation/screens/whiteboard_screen.dart';
 import 'package:flash_card_app/features/auth/presentation/screens/account_screen.dart';
@@ -30,6 +31,13 @@ final appRouterProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const WhiteboardScreen(),
       ),
       GoRoute(
+        path: '/compare-editor/:id',
+        name: 'compareEditor',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          return CompareEditorScreen(flashcardId: id);
+        },
+      ),      GoRoute(
         path: '/quiz',
         name: 'quiz',
         builder: (context, state) => const QuizScreen(),

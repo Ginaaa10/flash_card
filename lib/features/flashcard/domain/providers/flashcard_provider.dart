@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
+import 'package:flash_card_app/shared/models/compare_term_model.dart';
 import 'package:flash_card_app/shared/models/flashcard_face_model.dart';
 import 'package:flash_card_app/shared/models/flashcard_model.dart';
 import 'package:flash_card_app/shared/models/stroke_model.dart';
@@ -71,6 +72,11 @@ class FlashcardNotifier extends StateNotifier<List<FlashcardModel>> {
     int borderColor = 0xFF6366F1,
     double borderWidth = 2.0,
     double borderRadius = 16.0,
+    String layout = 'standard',
+    List<CompareTerm> compareTerms = const [],
+    List<String> compareRows = const [],
+    String? compareRule,
+    String? compareMistake,
   }) async {
     final now = DateTime.now();
     final flashcard = FlashcardModel(
@@ -93,6 +99,11 @@ class FlashcardNotifier extends StateNotifier<List<FlashcardModel>> {
       borderColor: borderColor,
       borderWidth: borderWidth,
       borderRadius: borderRadius,
+      layout: layout,
+      compareTerms: compareTerms,
+      compareRows: compareRows,
+      compareRule: compareRule,
+      compareMistake: compareMistake,
     );
     await FirestoreService.saveFlashcard(flashcard);
     state = [flashcard, ...state];
@@ -243,6 +254,15 @@ bool matchesQuery(FlashcardModel flashcard, String lowerQuery) {
         hasText(face.recognizedText)) {
       return true;
     }
+  }
+  // Comparison cards keep their content outside the sides.
+  if (hasText(flashcard.compareRule) || hasText(flashcard.compareMistake)) {
+    return true;
+  }
+  if (flashcard.compareRows.any((row) => hasText(row))) return true;
+  for (final term in flashcard.compareTerms) {
+    if (hasText(term.word) || hasText(term.reading)) return true;
+    if (term.cells.any((cell) => hasText(cell))) return true;
   }
   return flashcard.tags.any((tag) => tag.toLowerCase().contains(lowerQuery));
 }
